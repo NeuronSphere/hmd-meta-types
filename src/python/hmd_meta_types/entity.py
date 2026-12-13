@@ -226,7 +226,12 @@ class Entity(ABC):
         return result
 
     @classmethod
-    def deserialize(cls, entity_type, data: dict):
+    def deserialize(cls, entity_type, data: dict, decode_blobs=True):
+        """Rebuild ``entity_type`` from ``serialize`` output.
+
+        ``decode_blobs`` mirrors ``serialize(encode_blobs=...)``: pass False for
+        data whose mappings and collections were left unencoded.
+        """
         entity_def = entity_type.entity_definition()
         new_data = deepcopy(data)
         for attr, field_def in (
@@ -240,7 +245,9 @@ class Entity(ABC):
                 if result or (field_def["type"] == "blob" and result == ""):
                     if field_def["type"] == "timestamp":
                         result = isoparse(result)
-                    elif field_def["type"] in ["mapping", "collection"]:
+                    elif (
+                        field_def["type"] in ["mapping", "collection"] and decode_blobs
+                    ):
                         result = loads(
                             b64decode(result.encode(encoding="latin-1")).decode(
                                 "latin-1"
