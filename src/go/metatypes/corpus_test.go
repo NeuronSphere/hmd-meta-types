@@ -2,6 +2,7 @@ package metatypes_test
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -117,6 +118,12 @@ func runCorpus(t *testing.T, definitions map[string]*metatypes.Definition) {
 //
 // Requirements: REQ_CORPUS_001, REQ_DEF_001, REQ_SER_001, REQ_SER_002, REQ_SER_003, REQ_SER_004, REQ_SER_005, REQ_DES_001, REQ_DES_002, REQ_DES_003, REQ_DES_004, REQ_SET_001, REQ_SET_002, REQ_SET_003, REQ_SET_004, REQ_SET_005, REQ_SET_006, REQ_ERR_001
 func TestCorpusRoundTripFromSchemas(t *testing.T) {
+	runCorpus(t, loadCorpusDefinitions(t))
+}
+
+// loadCorpusDefinitions loads each corpus .hms file directly, keyed by name.
+func loadCorpusDefinitions(t *testing.T) map[string]*metatypes.Definition {
+	t.Helper()
 	defs := map[string]*metatypes.Definition{}
 	files, err := filepath.Glob(filepath.Join(corpusDir, "schemas", "hmd_meta_corpus", "*.hms"))
 	if err != nil || len(files) == 0 {
@@ -133,5 +140,75 @@ func TestCorpusRoundTripFromSchemas(t *testing.T) {
 		}
 		defs[d.Name] = d
 	}
-	runCorpus(t, defs)
+	return defs
+}
+
+// TestDecodeBlobsFalseRoundTripsCorpus reads back what RawCollections writes,
+// for every corpus case Python accepts, and reads Python's own raw golden
+// output to the same entity.
+//
+// Requirements: REQ_DES_005
+func TestDecodeBlobsFalseRoundTripsCorpus(t *testing.T) {
+	defs := loadCorpusDefinitions(t)
+	for _, c := range loadCases(t) {
+		golden := filepath.Join(corpusDir, "golden", c.Name)
+		if _, err := os.Stat(golden + ".error"); err == nil {
+			continue
+		}
+		t.Run(c.Name, func(t *testing.T) {
+			def := defs[c.Entity]
+			e, err := metatypes.Deserialize(def, []byte(c.Input))
+			if err != nil {
+				t.Fatal(err)
+			}
+			// NaN is never equal to itself, in Python's __eq__ as here.
+			nan := strings.Contains(string(e.Serialize(metatypes.RawCollections())), "NaN")
+			sources := map[string][]byte{
+				"go raw":               e.Serialize(metatypes.RawCollections()),
+				"go raw with __schema": e.Serialize(metatypes.RawCollections(), metatypes.IncludeSchema()),
+			}
+			if !c.EncodeBlobs {
+				py, err := os.ReadFile(golden + ".json")
+				if err != nil {
+					t.Fatal(err)
+				}
+				sources["python raw golden"] = py
+			}
+			for name, raw := range sources {
+				back, err := metatypes.Deserialize(def, raw, metatypes.DecodeBlobs(false))
+				if err != nil {
+					t.Fatalf("%s: %v\n%s", name, err, raw)
+				}
+				if !nan && !back.Equal(e) {
+					t.Fatalf("%s: read back differs\n want: %s\n got:  %s", name, e.Serialize(), back.Serialize())
+				}
+			}
+		})
+	}
+}
+
+// TestDecodeBlobsFalseRejectsBase64String: under DecodeBlobs(false) a mapping
+// or collection that is still base64 text is a decode error naming the
+// attribute, never guessed at.
+//
+// Requirements: REQ_DES_005
+func TestDecodeBlobsFalseRejectsBase64String(t *testing.T) {
+	def := loadCorpusDefinitions(t)["all_types"]
+	// Base64 for [] (the collection) and {} (the mapping).
+	for attr, b64 := range map[string]string{"tags": "W10=", "props": "e30="} {
+		t.Run(attr, func(t *testing.T) {
+			in := `{"identifier": "id-1", "` + attr + `": "` + b64 + `"}`
+			if _, err := metatypes.Deserialize(def, []byte(in)); err != nil {
+				t.Fatalf("default options must still decode base64: %v", err)
+			}
+			_, err := metatypes.Deserialize(def, []byte(in), metatypes.DecodeBlobs(false))
+			if err == nil {
+				t.Fatal("DecodeBlobs(false) accepted base64 text")
+			}
+			var me *metatypes.Error
+			if !errors.As(err, &me) || me.Category != metatypes.CatDecode || me.Field != attr {
+				t.Fatalf("want a decode error on %s, got %v", attr, err)
+			}
+		})
+	}
 }

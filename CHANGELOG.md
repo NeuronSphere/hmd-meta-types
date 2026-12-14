@@ -2,6 +2,7 @@
 
 ## 2026-12-13
 
+- feat: Go Deserialize takes options; DecodeBlobs(false) reads what RawCollections writes (REQ_DES_005)
 - fix: Entity.deserialize(decode_blobs=False) reads what serialize(encode_blobs=False) writes
 
 ## 2026-10-27

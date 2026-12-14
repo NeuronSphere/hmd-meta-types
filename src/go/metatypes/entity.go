@@ -397,13 +397,27 @@ func (e *Entity) Serialize(opts ...SerializeOption) []byte {
 	return []byte(pyjson.Dumps(e.SerializeValue(opts...)))
 }
 
+// DeserializeOption changes Deserialize.
+type DeserializeOption func(*deserializeOptions)
+
+type deserializeOptions struct {
+	decodeBlobs bool
+}
+
+// DecodeBlobs(false) reads mappings and collections as the JSON values they
+// already are, as written by RawCollections (Python decode_blobs=False). Blobs
+// are still base64-decoded and timestamps still parsed. The default is true.
+func DecodeBlobs(decode bool) DeserializeOption {
+	return func(o *deserializeOptions) { o.decodeBlobs = decode }
+}
+
 // Deserialize is Entity.deserialize(entity_type, json.loads(data)).
-func Deserialize(def *Definition, data []byte) (*Entity, error) {
+func Deserialize(def *Definition, data []byte, opts ...DeserializeOption) (*Entity, error) {
 	v, err := pyjson.Parse(string(data))
 	if err != nil {
 		return nil, wrapErr(CatDecode, "", err)
 	}
-	return DeserializeValue(def, v)
+	return DeserializeValue(def, v, opts...)
 }
 
 type kwarg struct {
@@ -412,7 +426,11 @@ type kwarg struct {
 }
 
 // DeserializeValue is Entity.deserialize for an already-parsed JSON object.
-func DeserializeValue(def *Definition, data pyjson.Value) (*Entity, error) {
+func DeserializeValue(def *Definition, data pyjson.Value, opts ...DeserializeOption) (*Entity, error) {
+	o := deserializeOptions{decodeBlobs: true}
+	for _, f := range opts {
+		f(&o)
+	}
 	if data.Kind() != pyjson.Object {
 		return nil, newErr(CatDecode, "", "expected a JSON object, got %s", data.Kind())
 	}
@@ -451,6 +469,13 @@ func DeserializeValue(def *Definition, data pyjson.Value) (*Entity, error) {
 			}
 			kwargs[i].val = ts
 		case "mapping", "collection":
+			if !o.decodeBlobs {
+				// Already JSON; text here is base64 from the other form, never guessed at.
+				if raw.Kind() == pyjson.String {
+					return nil, newErr(CatDecode, attr.Name, "%s must be JSON under DecodeBlobs(false), got text", attr.Type)
+				}
+				continue
+			}
 			if raw.Kind() != pyjson.String {
 				return nil, newErr(CatDecode, attr.Name, "%s must be base64 text, got %s", attr.Type, raw.Kind())
 			}

@@ -16,7 +16,7 @@ generated from those declarations.
 Summary
 -------
 
-27 requirement items, verified by 14 Go tests and 0 Robot tests.
+28 requirement items, verified by 16 Go tests and 0 Robot tests.
 
 .. list-table::
    :header-rows: 1
@@ -35,8 +35,8 @@ Summary
      - 4
      - 0
    * - DES
-     - 4
-     - 7
+     - 5
+     - 9
      - 0
    * - DIFF
      - 3
@@ -96,6 +96,9 @@ Coverage by requirement
    * - :need:`HMD_META_TYPES_REQ_DES_004`
      - metatypes_test.TestCorpusRoundTripFromSchemas
      - implemented
+   * - :need:`HMD_META_TYPES_REQ_DES_005`
+     - metatypes_test.TestDecodeBlobsFalseRejectsBase64String, metatypes_test.TestDecodeBlobsFalseRoundTripsCorpus
+     - approved
    * - :need:`HMD_META_TYPES_REQ_DIFF_001`
      - metatypes.TestRegexIsRE2
      - implemented
@@ -234,7 +237,7 @@ Run with ``make test``. No Docker required.
     :links: HMD_META_TYPES_REQ_CORPUS_001, HMD_META_TYPES_REQ_DEF_001, HMD_META_TYPES_REQ_DES_001, HMD_META_TYPES_REQ_DES_002, HMD_META_TYPES_REQ_DES_003, HMD_META_TYPES_REQ_DES_004, HMD_META_TYPES_REQ_ERR_001, HMD_META_TYPES_REQ_SER_001, HMD_META_TYPES_REQ_SER_002, HMD_META_TYPES_REQ_SER_003, HMD_META_TYPES_REQ_SER_004, HMD_META_TYPES_REQ_SER_005, HMD_META_TYPES_REQ_SET_001, HMD_META_TYPES_REQ_SET_002, HMD_META_TYPES_REQ_SET_003, HMD_META_TYPES_REQ_SET_004, HMD_META_TYPES_REQ_SET_005, HMD_META_TYPES_REQ_SET_006
     :tags: go
 
-    ``src/go/metatypes/corpus_test.go:119``
+    ``src/go/metatypes/corpus_test.go:120``
 
 .. test:: metatypes_test.TestCorpusRoundTripThroughGeneratedCode
     :id: HMD_META_TYPES_TEST_GO_7A1183AA
@@ -242,6 +245,20 @@ Run with ``make test``. No Docker required.
     :tags: go
 
     ``src/go/metatypes/generated_test.go:32``
+
+.. test:: metatypes_test.TestDecodeBlobsFalseRejectsBase64String
+    :id: HMD_META_TYPES_TEST_GO_5DFC1AAB
+    :links: HMD_META_TYPES_REQ_DES_005
+    :tags: go
+
+    ``src/go/metatypes/corpus_test.go:195``
+
+.. test:: metatypes_test.TestDecodeBlobsFalseRoundTripsCorpus
+    :id: HMD_META_TYPES_TEST_GO_E112BAFF
+    :links: HMD_META_TYPES_REQ_DES_005
+    :tags: go
+
+    ``src/go/metatypes/corpus_test.go:151``
 
 .. test:: metatypes_test.TestGeneratedSchemasMatchCorpus
     :id: HMD_META_TYPES_TEST_GO_CD8222D2
