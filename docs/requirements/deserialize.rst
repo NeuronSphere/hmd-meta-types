@@ -47,7 +47,7 @@ Deserialization
 
 .. req:: Read mappings and collections written as plain JSON
     :id: HMD_META_TYPES_REQ_DES_005
-    :status: draft
+    :status: approved
 
     Goal: Go can read back what ``Serialize(RawCollections())`` writes, as
     Python's ``deserialize(decode_blobs=False)`` reads what
